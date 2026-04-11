@@ -8,7 +8,7 @@ import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
-@Configuration
+/*@Configuration
 public class TestFirestore {
 
     @Bean
@@ -35,4 +35,4 @@ public class TestFirestore {
             System.out.println("🔥 Persona guardada en Firestore");
         };
     }
-}
+}*/
