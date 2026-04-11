@@ -15,6 +15,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.util.List;
 import java.util.concurrent.ExecutionException;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -190,5 +191,113 @@ class PersonaControllerTest {
         String resultado = personaController.crear(personaValida);
 
         assertEquals("ID_" + nombre, resultado);
+    }
+
+
+    // GET: LISTAR PERSONAS
+    @Test
+    @DisplayName("Listar personas correctamente")
+    void listarPersonasTest() throws Exception {
+        when(personaRepository.obtenerTodas()).thenReturn(List.of(personaValida));
+
+        mockMvc.perform(get("/personas"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].nombre").value("Isaac"));
+
+        verify(personaRepository, times(1)).obtenerTodas();
+    }
+
+    // PUT: ACTUALIZAR PERSONA
+    @Test
+    @DisplayName("Actualizar persona correctamente")
+    void actualizarPersonaTest() throws Exception {
+        when(personaService.procesarPersona(any())).thenReturn(personaValida);
+
+        mockMvc.perform(put("/personas/123")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(personaValida)))
+                .andExpect(status().isOk());
+
+        verify(personaService, times(1)).procesarPersona(any());
+    }
+
+
+    //DELETE: ELIMINAR PERSONA (HTTP)
+    @Test
+    @DisplayName("Eliminar persona correctamente (HTTP)")
+    void eliminarPersonaHttpTest() throws Exception {
+        when(personaRepository.eliminarPersona("123")).thenReturn("Eliminado");
+
+        mockMvc.perform(delete("/personas/123"))
+                .andExpect(status().isOk());
+
+        verify(personaRepository, times(1)).eliminarPersona("123");
+    }
+
+    // DELETE: ERROR
+    @Test
+    @DisplayName("Eliminar persona falla")
+    void eliminarPersonaErrorTest() throws ExecutionException, InterruptedException {
+        when(personaRepository.eliminarPersona("123"))
+                .thenThrow(new RuntimeException("Error"));
+
+        assertThrows(RuntimeException.class, () -> {
+            personaController.eliminar("123");
+        });
+    }
+
+    //json inválido
+    @Test
+    @DisplayName("JSON mal formado debe fallar")
+    void testJsonInvalido() throws Exception {
+        mockMvc.perform(post("/personas")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{ json mal formado }"))
+                .andExpect(status().isBadRequest());
+    }
+
+    //validaciones extra
+    @Test
+    @DisplayName("Nombre vacío debe fallar")
+    void testNombreVacio() throws Exception {
+        personaValida.setNombre("");
+
+        mockMvc.perform(post("/personas")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(personaValida)))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @DisplayName("Genero inválido")
+    void testGeneroInvalido() throws Exception {
+        personaValida.setGenero("Alien");
+
+        mockMvc.perform(post("/personas")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(personaValida)))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @DisplayName("Estatus migratorio inválido")
+    void testEstatusInvalido() throws Exception {
+        personaValida.setEstatusMigratorio("Extraterrestre");
+
+        mockMvc.perform(post("/personas")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(personaValida)))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @DisplayName("Fecha con formato inválido")
+    void testFechaInvalida() throws Exception {
+        personaValida.setFechaDeNacimiento("1990-01-01");
+
+        mockMvc.perform(post("/personas")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(personaValida)))
+                .andExpect(status().isBadRequest());
     }
 }
